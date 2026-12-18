@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NAVI BY HUE</title>
+<meta name="description" content="NAVI BY HUE is an interactive room finder for the Faculty of Engineering at Horus University in Egypt. Search by room code, lab, classroom, office or staff name, then see the room pinned on the floor plan for each of the five floors. Navy and gold, English and Arabic, built to run on a lobby touch screen or a phone. Also called a wayfinding kiosk or campus directory.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]:not([hidden=until-found i]){display:none!important}
+img{max-width:100%}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+/* Bento layout. Two colours only: navy and gold. Flat, no glass. */
+@font-face{font-family:"EduHand";src:url("fonts/EduHand.ttf") format("truetype");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Outfit";src:url("fonts/Outfit.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#0F1A4A; --deep:#0A1238; --panel:#1A2A6B; --panel2:#22358A; --fg:#fff; --muted:#C9D0EE;
+  --gold:#D4A93A; --ink:#0F1A4A;
+  --display:'Source Serif 4','Cairo',Georgia,serif;
+  --body:'Inter','Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+[dir=rtl] body{font-family:'Cairo','Inter',system-ui,sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{transition:transform .12s,box-shadow .12s,background .15s}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-block:18px 44px}
+
+/* Top bar: logo | search | language */
+.top{display:flex;align-items:center;gap:16px}
+.logo{flex:none;background:#fff;border:0;border-radius:16px;padding:6px 14px;display:flex;align-items:center;box-shadow:4px 4px 0 var(--gold)}
+.logo img{height:44px;width:auto;aspect-ratio:195/87;display:block}
+.search{position:relative;flex:1;min-width:0}
+.search svg{position:absolute;inset-inline-start:9px;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:9px;border-radius:12px;background:var(--gold);pointer-events:none;transition:background .2s}
+.search:focus-within svg{background:var(--ink)}
+.search:focus-within svg circle,.search:focus-within svg path{stroke:var(--gold)}
+.search input{width:100%;height:58px;border-radius:18px;border:3px solid var(--gold);background:#fff;color:var(--ink);font:inherit;font-size:18px;padding-inline:64px 20px;box-shadow:4px 4px 0 var(--deep)}
+.search input:focus{outline:none;border-color:var(--gold);box-shadow:4px 4px 0 var(--gold)}
+.search input::placeholder{color:#5B6489;opacity:1}
+.lang{flex:none}
+.lang button{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);background:transparent;display:grid;place-items:center;padding:0}
+.lang svg{width:26px;height:26px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s}
+.lang button:hover{background:var(--gold);transform:rotate(-8deg)}
+.lang button:hover svg{stroke:var(--ink)}
+
+/* Home: bento grid */
+.homegrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;margin-top:22px}
+#home{display:contents}
+.card{border-radius:26px;box-shadow:6px 6px 0 var(--deep)}
+#hero{grid-column:1/7;position:relative;overflow:hidden;padding:34px 32px;background:var(--panel);border:2px solid var(--gold);border-radius:26px;box-shadow:6px 6px 0 var(--deep);display:flex;flex-direction:column;justify-content:center;min-height:360px}
+#hero::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:var(--gold);inset-inline-end:-90px;bottom:-110px;opacity:.95}
+#hero::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:var(--panel2);inset-inline-end:90px;bottom:-60px}
+#hero>*{position:relative;z-index:1}
+.eyebrow{font-family:"Outfit","Cairo",sans-serif;margin:0 0 14px;width:fit-content;padding:6px 14px;border-radius:10px;background:var(--gold);color:var(--ink);font-weight:800;font-size:13px;letter-spacing:.16em}
+h1{font-family:"EduHand","Cairo",system-ui,sans-serif;font-weight:700;font-size:clamp(36px,5vw,60px);line-height:1.15;margin:0;text-wrap:balance;color:#fff}
+#sub{font-family:"EduHand","Cairo",system-ui,sans-serif;font-weight:500;color:var(--muted);font-size:clamp(17px,1.9vw,21px);margin:14px 0 0;max-width:34ch}
+
+.tiles{grid-column:7/13;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.tile{position:relative;min-height:171px;border-radius:26px;border:2px solid var(--deep);background:var(--gold);color:var(--ink);box-shadow:6px 6px 0 var(--deep);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:18px;text-align:start}
+.tile:nth-child(2),.tile:nth-child(3){background:var(--panel2);color:#fff;border-color:rgba(212,169,58,.55)}
+.tile:nth-child(2) svg,.tile:nth-child(3) svg{background:rgba(212,169,58,.14);stroke:var(--gold)}
+.tile:nth-child(2) small,.tile:nth-child(3) small{color:var(--muted)}
+.tile svg{width:56px;height:56px;padding:12px;border-radius:16px;background:rgba(15,26,74,.12);margin-bottom:auto}
+.tile b{font-size:21px;font-weight:800}
+.tile small{color:rgba(15,26,74,.78);font-size:14px;font-weight:500}
+.tile::after{content:"→";position:absolute;top:20px;inset-inline-end:20px;font-size:22px;font-weight:700}
+[dir=rtl] .tile::after{content:"←"}
+.tile:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--deep)}
+.tile:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--deep)}
+
+.box{padding:22px 24px;background:var(--panel);border:2px solid rgba(212,169,58,.45);border-radius:26px;box-shadow:6px 6px 0 var(--deep)}
+.box{display:flex;flex-direction:column}
+.box.q{grid-column:1/7}.box.f{grid-column:7/13}
+.box>.row{flex:1;display:flex;flex-wrap:nowrap}
+.box>.row>.qgrid,.box>.row>.fgrid{width:100%;flex:1}
+h2{font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+[dir=rtl] h2{letter-spacing:0;text-transform:none;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.chip{min-height:46px;padding:0 18px;border-radius:14px;border:2px solid var(--gold);background:transparent;font-size:15px;font-weight:700;color:#fff}
+.chip:hover{background:var(--gold);color:var(--ink);transform:translateY(-2px)}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+/* Popular searches: icon rows */
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.qbtn{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 44px 8px 10px;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(15,26,74,.45);text-align:start;font-weight:700;font-size:15px;color:#fff}
+[dir=rtl] .qbtn{padding:8px 10px 8px 44px}
+.qbtn:last-child{grid-column:1/-1}
+.qi{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(212,169,58,.16);display:grid;place-items:center}
+.qi svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qbtn::after{content:"→";position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:18px}
+[dir=rtl] .qbtn::after{content:"←"}
+.qbtn:hover{background:var(--gold);border-color:var(--gold);color:var(--ink);transform:translateY(-2px)}
+.qbtn:hover .qi{background:rgba(15,26,74,.14)}
+.qbtn:hover .qi svg{stroke:var(--ink)}
+.qbtn:hover::after{color:var(--ink)}
+/* Floors: equal squares */
+.fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.fbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:110px;border-radius:18px;border:2px solid rgba(212,169,58,.55);background:rgba(15,26,74,.45);color:#fff;padding:6px}
+.fbtn .fn{font-family:var(--display);font-size:44px;font-weight:700;line-height:1;color:var(--gold)}
+.fbtn .fw{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+[dir=rtl] .fbtn .fw{letter-spacing:0;text-transform:none;font-size:13px}
+.fbtn:hover{background:var(--gold);border-color:var(--gold);transform:translateY(-3px);box-shadow:0 6px 0 var(--deep)}
+.fbtn:hover .fn,.fbtn:hover .fw{color:var(--ink)}
+
+/* Finder toolbar */
+.toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-top:22px;padding:16px 18px;background:var(--panel);border:2px solid rgba(212,169,58,.45);border-radius:22px;box-shadow:6px 6px 0 var(--deep)}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:170px}
+.fld span{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+[dir=rtl] .fld span{letter-spacing:0;text-transform:none;font-size:14px}
+.fld select{appearance:none;-webkit-appearance:none;height:50px;border-radius:14px;border:2px solid var(--gold);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23D4A93A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center;padding-inline:16px 44px;font-weight:700;font-size:16px;color:#fff;width:100%}
+[dir=rtl] .fld select{background-position:left 16px center}
+.fld select option{background:var(--panel);color:#fff}
+.toolbar .count{margin-inline-start:auto;align-self:center;color:var(--muted);font-weight:600}
+#backBtn{border-color:var(--gold)}
+#backBtn:hover{background:var(--gold)}
+
+/* Finder body */
+.finder{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+.list{list-style:none;margin:0;padding:0 6px 6px 0;max-height:min(70vh,640px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+[dir=rtl] .list{padding:0 0 6px 6px}
+.item{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:start;padding:12px 14px;border-radius:18px;border:2px solid rgba(255,255,255,.14);background:var(--panel)}
+.item:hover{border-color:var(--gold);background:var(--panel2)}
+.item[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink);box-shadow:4px 4px 0 var(--deep)}
+.code{background:var(--gold);color:var(--ink);font-weight:800;font-size:14px;border-radius:10px;padding:5px 9px;min-width:58px;text-align:center;font-variant-numeric:tabular-nums;direction:ltr}
+.item[aria-pressed=true] .code{background:var(--ink);color:var(--gold)}
+.item .t{font-weight:600;line-height:1.3}
+.item .m{color:var(--muted);font-size:13px;margin-top:2px}
+.item[aria-pressed=true] .m{color:rgba(15,26,74,.75)}
+.empty{border:2px dashed var(--gold);border-radius:18px;padding:22px;color:var(--muted);text-align:center}
+.mapcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sel{background:var(--panel2);color:#fff;border:2px solid rgba(212,169,58,.55);border-radius:22px;padding:14px 18px;display:flex;align-items:center;gap:14px;min-height:78px;box-shadow:6px 6px 0 var(--deep)}
+.sel .code{background:var(--gold);color:var(--ink)}
+.sel .t{font-family:var(--display);font-size:22px;line-height:1.2;font-weight:700}
+[dir=rtl] .sel .t{font-family:'Cairo',serif;font-weight:800}
+.sel .m{color:var(--muted);font-size:14px;margin-top:2px;font-weight:500}
+.maptools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#mapTabs{gap:6px;flex-wrap:nowrap}
+#mapTabs .chip{min-width:46px;padding:0}
+.maptools .sp{flex:1}
+.zoom{width:46px;height:46px;border-radius:14px;border:2px solid var(--gold);background:transparent;font-size:22px;line-height:1;color:#fff;font-weight:700}
+.zoom:hover{background:var(--gold);color:var(--ink)}
+.mapbox{direction:ltr;background:#fff;border-radius:24px;border:3px solid var(--gold);box-shadow:6px 6px 0 var(--deep);overflow:auto;aspect-ratio:1.41;min-height:260px;max-height:78vh;touch-action:pan-x pan-y}
+.mapin{position:relative;max-width:none}
+.mapin img{display:block;width:100%;height:100%;max-width:none}
+.dot{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--ink);padding:0}
+.dot:hover{background:var(--ink)}
+.dot::before{content:"";position:absolute;inset:-12px}
+.pin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:var(--gold);border:4px solid var(--ink);box-shadow:0 0 0 2px #fff;pointer-events:none}
+.pin::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--gold)}
+@media (prefers-reduced-motion:no-preference){.pin::after{animation:ring 1.6s ease-out infinite}}
+@keyframes ring{from{transform:scale(.6);opacity:1}to{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+#foot{color:var(--muted);font-size:13px;margin-top:40px}
+@media (max-width:980px){
+  #hero,.tiles,.box.q,.box.f{grid-column:1/-1}
+  #hero{min-height:280px}
+}
+@media (max-width:860px){
+  .top{flex-wrap:wrap}
+  .search{order:3;flex-basis:100%}
+  .logo img{height:38px}
+  .finder{grid-template-columns:minmax(0,1fr)}
+  .mapcol{order:-1}
+  .list{max-height:48vh}
+  .fld{flex:1;min-width:140px}
+  .qgrid{grid-template-columns:minmax(0,1fr)}
+  .fgrid{gap:8px}
+  .fbtn{min-height:84px}
+  .fbtn .fn{font-size:30px}
+  .toolbar .count{margin-inline-start:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <button class="logo" id="homeBtn" type="button"><img src="logo.png" alt="HUE, Horus University in Egypt"></button>
+    <div class="search">
+      <label class="sr" for="q" id="qlabel">Search a room, lab or code (for example E204)</label>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1A4A" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Search a room, lab or code (for example E204)" />
+    </div>
+    <div class="lang"><button type="button" id="langBtn" data-lang="ar" lang="ar" aria-label="العربية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8M7 3v2M4.5 5c.6 3 2.6 5.5 5.5 7M10.5 5c-.6 3-2.8 5.6-6 7.4"/><path d="M12.5 21l4-9 4 9M13.8 18h5.4"/></svg></button></div>
+  </header>
+
+  <div class="homegrid">
+    <section id="hero"><p class="eyebrow" lang="en">NAVI BY HUE</p><h1 id="h1">How can we help you today?</h1><p id="sub">Find a lab, classroom, office or staff room in the Faculty of Engineering.</p></section>
+    <section id="home">
+      <div class="tiles" id="tiles"></div>
+      <div class="box q"><h2 id="hQuick">Popular searches</h2><div class="row" id="quick"></div></div>
+      <div class="box f"><h2 id="hFloors">Browse by floor</h2><div class="row" id="floorRow"></div></div>
+    </section>
+  </div>
+
+  <section id="finder" hidden>
+    <div class="toolbar">
+      <div id="catBar"></div>
+      <div id="flBar"></div>
+      <span class="count" id="count" aria-live="polite"></span>
+      <button type="button" class="chip" id="backBtn">Home</button>
+    </div>
+    <div class="finder">
+      <ul class="list" id="list"></ul>
+      <div class="mapcol">
+        <div class="sel" id="selCard"></div>
+        <div class="maptools">
+          <div class="row" id="mapTabs"></div>
+          <span class="sp"></span>
+          <button type="button" class="zoom" id="zOut" aria-label="Zoom out">−</button>
+          <button type="button" class="zoom" id="zIn" aria-label="Zoom in">+</button>
+        </div>
+        <div class="mapbox" id="mapbox"><div class="mapin" id="mapin"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer id="foot">Source: Faculty of Engineering room codes and floor plans, E101 to E502. Staff names are not included yet.</footer>
+</div>
+<script src="http://localhost:4010/widget.js" data-key="bw_94ae81b6353adba4d2453c26" async></script>
+<script>
+  
+const ROOMS=[{"c":"E101","f":1,"t":"Duct","a":"مجرى تمديدات","k":"more","x":73.5,"y":55.58,"kw":""},{"c":"E102","f":1,"t":"Men Prayer Room","a":"مصلى الرجال","k":"more","x":64.92,"y":55.61,"kw":"mosque pray مصلى صلاه جامع"},{"c":"E103","f":1,"t":"Sporting Hall & Architectural EXPO","a":"القاعة الرياضية ومعرض العمارة","k":"more","x":56.06,"y":31.71,"kw":""},{"c":"E104","f":1,"t":"Women Prayer Room","a":"مصلى السيدات","k":"more","x":51.34,"y":55.61,"kw":"mosque pray مصلى صلاه جامع"},{"c":"E105","f":1,"t":"Office","a":"مكتب","k":"office","x":45.44,"y":55.58,"kw":"office admin مكتب اداره"},{"c":"E106","f":1,"t":"Duct","a":"مجرى تمديدات","k":"more","x":41.64,"y":55.58,"kw":""},{"c":"E107","f":1,"t":"WC","a":"دورة مياه","k":"more","x":38.16,"y":58.54,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E108","f":1,"t":"WC","a":"دورة مياه","k":"more","x":38.13,"y":52.39,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E109","f":1,"t":"Irrigation & Hydraulics Lab","a":"معمل الري والهيدروليكا","k":"lab","x":38.13,"y":41.84,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E110","f":1,"t":"Concrete & Strength of Material Lab","a":"معمل الخرسانة ومقاومة المواد","k":"lab","x":38.13,"y":31.68,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E111","f":1,"t":"Mechanical Power Engineering Lab","a":"معمل هندسة القوى الميكانيكية","k":"lab","x":25.38,"y":18.55,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E112","f":1,"t":"Material Testing Lab","a":"معمل اختبار المواد","k":"lab","x":25.38,"y":41.08,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E113","f":1,"t":"Surveying Lab","a":"معمل المساحة","k":"lab","x":25.35,"y":54.89,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E114","f":1,"t":"Experimental Learning Research Lab","a":"معمل بحوث التعلم التجريبي","k":"lab","x":22.72,"y":63.2,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E115","f":1,"t":"Soil Mechanics & Foundations Lab","a":"معمل ميكانيكا التربة والأساسات","k":"lab","x":25.35,"y":74.7,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E116","f":1,"t":"Light Current Lab","a":"معمل التيار الخفيف","k":"lab","x":38.24,"y":69.31,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E117","f":1,"t":"Electrical Communication Lab","a":"معمل الاتصالات الكهربية","k":"lab","x":38.21,"y":75.49,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E118","f":1,"t":"Drawing Hall","a":"قاعة الرسم","k":"class","x":55.92,"y":75.46,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E119","f":1,"t":"Industrial Robotics Lab","a":"معمل الروبوتات الصناعية","k":"lab","x":64.58,"y":75.46,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E120","f":1,"t":"PLC Lab","a":"معمل PLC","k":"lab","x":71.6,"y":75.53,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E121","f":1,"t":"Electricity Room","a":"غرفة الكهرباء","k":"more","x":78.43,"y":75.64,"kw":""},{"c":"E122","f":1,"t":"Carpentry, Sheet Metal and Aluminum Workshops & Refrigerator machines","a":"ورش النجارة والصاج والألومنيوم وماكينات التبريد","k":"lab","x":90.19,"y":64.15,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E123","f":1,"t":"WC","a":"دورة مياه","k":"more","x":78.4,"y":58.54,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E124","f":1,"t":"WC","a":"دورة مياه","k":"more","x":78.4,"y":52.39,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E201","f":2,"t":"Machine Mechanisms Robot & Vibrations Lab","a":"معمل ميكانيزم الآلات والروبوت والاهتزازات","k":"lab","x":64.87,"y":53.78,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E202","f":2,"t":"WC","a":"دورة مياه","k":"more","x":75.12,"y":53.78,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E203","f":2,"t":"WC","a":"دورة مياه","k":"more","x":75.09,"y":50.04,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E204","f":2,"t":"Drawing Hall","a":"قاعة الرسم","k":"class","x":74.78,"y":31.36,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E205","f":2,"t":"Lecture Room","a":"قاعة محاضرات","k":"class","x":88.55,"y":31.25,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E206","f":2,"t":"College Secretary","a":"سكرتارية الكلية","k":"office","x":88.53,"y":53.74,"kw":"office admin مكتب اداره"},{"c":"E207","f":2,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":88.53,"y":62.05,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E208","f":2,"t":"Computer Lab","a":"معمل حاسب آلي","k":"lab","x":88.55,"y":71.35,"kw":"laboratory lab معمل مختبر لاب pc كمبيوتر حاسب"},{"c":"E209","f":2,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":74.83,"y":71.16,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E210","f":2,"t":"Electricity Room","a":"غرفة الكهرباء","k":"more","x":74.86,"y":65.53,"kw":""},{"c":"E211","f":2,"t":"Class","a":"قاعة دراسية","k":"class","x":69.76,"y":71.09,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E212","f":2,"t":"Class","a":"قاعة دراسية","k":"class","x":63.49,"y":71.09,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E213","f":2,"t":"Electrical & Electronic Circuits Lab","a":"معمل الدوائر الكهربية والإلكترونية","k":"lab","x":50.65,"y":70.98,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E214","f":2,"t":"Class","a":"قاعة دراسية","k":"class","x":44.8,"y":71.09,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E215","f":2,"t":"Electricity Room","a":"غرفة الكهرباء","k":"more","x":39.57,"y":65.6,"kw":""},{"c":"E216","f":2,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":38.58,"y":71.09,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E217","f":2,"t":"Computer Lab","a":"معمل حاسب آلي","k":"lab","x":25.12,"y":53.97,"kw":"laboratory lab معمل مختبر لاب pc كمبيوتر حاسب"},{"c":"E218","f":2,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":25.12,"y":62.01,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E219","f":2,"t":"Dining Room","a":"غرفة الطعام","k":"more","x":50.65,"y":53.78,"kw":"food cafeteria اكل كافتيريا مطعم"},{"c":"E220","f":2,"t":"Preparation Room","a":"غرفة التحضير","k":"more","x":25.09,"y":41.44,"kw":""},{"c":"E221","f":2,"t":"Chemistry Lab","a":"معمل الكيمياء","k":"lab","x":25.09,"y":31.43,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E222","f":2,"t":"Physics Lab","a":"معمل الفيزياء","k":"lab","x":39.57,"y":31.32,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E223","f":2,"t":"WC","a":"دورة مياه","k":"more","x":39.26,"y":50.04,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E224","f":2,"t":"WC","a":"دورة مياه","k":"more","x":39.23,"y":53.67,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E225","f":2,"t":"Office","a":"مكتب","k":"office","x":45.43,"y":53.82,"kw":"office admin مكتب اداره"},{"c":"E226","f":2,"t":"Sensors & Measurements Lab","a":"معمل الحساسات والقياسات","k":"lab","x":25.2,"y":71.13,"kw":"laboratory lab معمل مختبر لاب"},{"c":"E301","f":3,"t":"Vice Dean","a":"وكيل الكلية","k":"doctor","x":70.04,"y":56.36,"kw":"dean عميد وكيل doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E302","f":3,"t":"Secretary","a":"سكرتارية","k":"office","x":65.64,"y":56.36,"kw":"office admin مكتب اداره"},{"c":"E303","f":3,"t":"Secretary","a":"سكرتارية","k":"office","x":61.46,"y":56.25,"kw":"office admin مكتب اداره"},{"c":"E304","f":3,"t":"Dean","a":"عميد الكلية","k":"doctor","x":55.48,"y":56.36,"kw":"dean عميد وكيل doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E305","f":3,"t":"College Council","a":"مجلس الكلية","k":"office","x":48.41,"y":56.66,"kw":"office admin مكتب اداره"},{"c":"E306","f":3,"t":"Office","a":"مكتب","k":"office","x":43.48,"y":56.66,"kw":"office admin مكتب اداره"},{"c":"E307","f":3,"t":"WC","a":"دورة مياه","k":"more","x":37.32,"y":56.84,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E308","f":3,"t":"WC","a":"دورة مياه","k":"more","x":37.27,"y":53.02,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E309","f":3,"t":"Drawing Hall","a":"قاعة الرسم","k":"class","x":37.29,"y":23.8,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E310","f":3,"t":"Lecture Room","a":"قاعة محاضرات","k":"class","x":22.4,"y":24.03,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E311","f":3,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":21.91,"y":53.09,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E312","f":3,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":21.91,"y":66.85,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E313","f":3,"t":"Seminar Room","a":"قاعة ندوات","k":"class","x":21.91,"y":78.81,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E314","f":3,"t":"Staff","a":"مكتب أعضاء هيئة التدريس","k":"doctor","x":36.02,"y":78.77,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E315","f":3,"t":"Electricity Room","a":"غرفة الكهرباء","k":"more","x":37.6,"y":71.19,"kw":""},{"c":"E316","f":3,"t":"Class","a":"قاعة دراسية","k":"class","x":43.43,"y":78.73,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E317","f":3,"t":"Class","a":"قاعة دراسية","k":"class","x":50.47,"y":78.77,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E318","f":3,"t":"Staff","a":"مكتب أعضاء هيئة التدريس","k":"doctor","x":57.12,"y":78.77,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E319","f":3,"t":"Class","a":"قاعة دراسية","k":"class","x":65.18,"y":78.92,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E320","f":3,"t":"Class","a":"قاعة دراسية","k":"class","x":71.54,"y":78.81,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E321","f":3,"t":"Electricity Room","a":"غرفة الكهرباء","k":"more","x":77.31,"y":71.41,"kw":""},{"c":"E322","f":3,"t":"Staff","a":"مكتب أعضاء هيئة التدريس","k":"doctor","x":77.49,"y":78.84,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E323","f":3,"t":"Library","a":"المكتبة","k":"more","x":92.2,"y":78.44,"kw":"books مكتبه كتب"},{"c":"E324","f":3,"t":"ISO Sustainability Unit & Faculty Units","a":"وحدة الاستدامة (ISO) ووحدات الكلية","k":"office","x":92.07,"y":66.56,"kw":"office admin مكتب اداره"},{"c":"E325","f":3,"t":"Quality Assurance Unit","a":"وحدة ضمان الجودة","k":"office","x":92.18,"y":55.45,"kw":"office admin مكتب اداره"},{"c":"E326","f":3,"t":"Lecture Room","a":"قاعة محاضرات","k":"class","x":92.2,"y":24.98,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E327","f":3,"t":"Drawing Hall","a":"قاعة الرسم","k":"class","x":77.49,"y":25.02,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E328","f":3,"t":"WC","a":"دورة مياه","k":"more","x":78.07,"y":52.58,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E329","f":3,"t":"WC","a":"دورة مياه","k":"more","x":78.09,"y":57.62,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E401","f":4,"t":"Director of CRISP & Vice Dean","a":"مدير مركز CRISP ووكيل الكلية","k":"doctor","x":70.51,"y":56.67,"kw":"dean عميد وكيل doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E402","f":4,"t":"Director of CIC & Vice Dean","a":"مدير مركز CIC ووكيل الكلية","k":"doctor","x":65.84,"y":56.67,"kw":"dean عميد وكيل doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E403","f":4,"t":"Head Of Department","a":"رئيس القسم","k":"doctor","x":61.78,"y":56.64,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E404","f":4,"t":"Head Of Department","a":"رئيس القسم","k":"doctor","x":57.85,"y":56.67,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E405","f":4,"t":"Secretary","a":"سكرتارية","k":"office","x":54.32,"y":56.67,"kw":"office admin مكتب اداره"},{"c":"E406","f":4,"t":"Head Of Department","a":"رئيس القسم","k":"doctor","x":50.53,"y":56.64,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E407","f":4,"t":"IT","a":"تكنولوجيا المعلومات","k":"office","x":46.71,"y":56.67,"kw":"office admin مكتب اداره"},{"c":"E408","f":4,"t":"Office","a":"مكتب","k":"office","x":43.12,"y":56.67,"kw":"office admin مكتب اداره"},{"c":"E409","f":4,"t":"WC","a":"دورة مياه","k":"more","x":36.87,"y":58.89,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E410","f":4,"t":"WC","a":"دورة مياه","k":"more","x":36.87,"y":53.39,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E411","f":4,"t":"Drawing Hall","a":"قاعة الرسم","k":"class","x":36.85,"y":34.73,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E412","f":4,"t":"Lecture Room","a":"قاعة محاضرات","k":"class","x":22.96,"y":34.77,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E413","f":4,"t":"Control Room","a":"غرفة التحكم","k":"more","x":22.88,"y":54.9,"kw":""},{"c":"E414","f":4,"t":"Control Room","a":"غرفة التحكم","k":"more","x":22.4,"y":65.15,"kw":""},{"c":"E415","f":4,"t":"Computer Lab","a":"معمل حاسب آلي","k":"lab","x":22.96,"y":77.32,"kw":"laboratory lab معمل مختبر لاب pc كمبيوتر حاسب"},{"c":"E416","f":4,"t":"Staff","a":"مكتب أعضاء هيئة التدريس","k":"doctor","x":36.79,"y":77.29,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E417","f":4,"t":"Electricity Room","a":"غرفة الكهرباء","k":"more","x":36.82,"y":71.46,"kw":""},{"c":"E418","f":4,"t":"Class","a":"قاعة دراسية","k":"class","x":43.15,"y":77.29,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E419","f":4,"t":"Class","a":"قاعة دراسية","k":"class","x":50.53,"y":77.21,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E420","f":4,"t":"Class","a":"قاعة دراسية","k":"class","x":57.91,"y":77.21,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E421","f":4,"t":"Class","a":"قاعة دراسية","k":"class","x":64.84,"y":77.21,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E422","f":4,"t":"Class","a":"قاعة دراسية","k":"class","x":72.19,"y":77.21,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E423","f":4,"t":"Assistant Room","a":"غرفة الهيئة المعاونة","k":"doctor","x":79.36,"y":77.25,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E424","f":4,"t":"Electricity Room","a":"غرفة الكهرباء","k":"more","x":77.78,"y":71.05,"kw":""},{"c":"E425","f":4,"t":"Computer Lab","a":"معمل حاسب آلي","k":"lab","x":92.51,"y":77.25,"kw":"laboratory lab معمل مختبر لاب pc كمبيوتر حاسب"},{"c":"E426","f":4,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":93.44,"y":65.41,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E427","f":4,"t":"Assistant","a":"مكتب الهيئة المعاونة","k":"doctor","x":92.51,"y":56.67,"kw":"doctor professor instructor staff دكتور دكاتره دكتورة استاذ معيد"},{"c":"E428","f":4,"t":"Lecture Room","a":"قاعة محاضرات","k":"class","x":92.51,"y":34.59,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E429","f":4,"t":"Drawing Hall","a":"قاعة الرسم","k":"class","x":77.99,"y":34.55,"kw":"classroom hall فصل قاعه سكشن"},{"c":"E430","f":4,"t":"WC","a":"دورة مياه","k":"more","x":79.07,"y":53.36,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E431","f":4,"t":"WC","a":"دورة مياه","k":"more","x":79.05,"y":58.89,"kw":"toilet restroom bathroom wc حمام دورة مياه تواليت"},{"c":"E501","f":5,"t":"Electronic Service & Scientific Center (ESSIC)","a":"مركز الخدمات الإلكترونية والعلمية (ESSIC)","k":"office","x":36.12,"y":80.38,"kw":"office admin مكتب اداره"},{"c":"E502","f":5,"t":"Archive Room","a":"غرفة الأرشيف","k":"more","x":79.93,"y":80.34,"kw":""}];
+const FLOORS={"1": [1866, 1319], "2": [1911, 1352], "3": [1922, 1359], "4": [1894, 1354], "5": [1839, 1315]};
+const CATS=['doctor','lab','class','office','more'];
+const TXT={
+  en:{h1:'How can we help you today?',sub:'Find a lab, classroom, office or staff room in the Faculty of Engineering.',ph:'Search a room, lab or code (for example E204)',
+    cat:{all:'All',doctor:'Doctors',lab:'Labs',class:'Classrooms',office:'Offices',more:'Services and more'},
+    tileSub:{doctor:'Staff and assistants',lab:'Labs and workshops',class:'Lecture and drawing halls',office:'Offices and admin',more:''},
+    tag:{doctor:'Staff',lab:'Lab',class:'Classroom',office:'Office',more:'Service'},
+    sCat:'Category',fw:'Floor',sFl:'Floor',quick:'Popular searches',floors:'Browse by floor',floor:n=>'Floor '+n,allFloors:'All floors',n:n=>n+(n===1?' room':' rooms'),
+    empty:'No rooms found. Try a room code like E204 or a word like lab.',pick:'Choose a room from the list to see it on the plan.',home:'Home',zin:'Zoom in',zout:'Zoom out',
+    chips:[['Library','library'],['Prayer rooms','prayer'],['Restrooms','wc'],['Dean','dean']],
+    foot:'Source: Faculty of Engineering room codes and floor plans, E101 to E502. Staff names are not included yet.'},
+  ar:{h1:'كيف يمكننا مساعدتك اليوم؟',sub:'ابحث عن معمل أو قاعة أو مكتب داخل كلية الهندسة.',ph:'ابحث عن غرفة أو معمل أو كود (مثال: E204)',
+    cat:{all:'الكل',doctor:'الدكاترة',lab:'المعامل',class:'القاعات',office:'المكاتب',more:'خدمات وأخرى'},
+    tileSub:{doctor:'الهيئة التدريسية والمعاونة',lab:'المعامل والورش',class:'قاعات المحاضرات والرسم',office:'المكاتب والإدارة',more:''},
+    tag:{doctor:'هيئة تدريس',lab:'معمل',class:'قاعة',office:'مكتب',more:'خدمات'},
+    sCat:'الفئة',fw:'الدور',sFl:'الدور',quick:'عمليات بحث شائعة',floors:'تصفح حسب الدور',floor:n=>['','الدور الأول','الدور الثاني','الدور الثالث','الدور الرابع','الدور الخامس'][n],allFloors:'كل الأدوار',n:n=>n+' غرفة',
+    empty:'لا توجد نتائج. جرّب كود غرفة مثل E204 أو كلمة مثل معمل.',pick:'اختر غرفة من القائمة لتظهر على المخطط.',home:'الرئيسية',zin:'تكبير',zout:'تصغير',
+    chips:[['المكتبة','مكتبة'],['المصليات','مصلى'],['دورات المياه','حمام'],['مكتب العميد','عميد']],
+    foot:'المصدر: أكواد غرف ومخططات أدوار كلية الهندسة، من E101 إلى E502. أسماء أعضاء هيئة التدريس لم تُضف بعد.'}
+};
+const ICON={
+  doctor:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M12 15.5v4M10 17.5h4"/>',
+  lab:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
+  class:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>',
+  office:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+  more:'<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>'
+};
+const QICON=['<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>','<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>','<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ICON.doctor,'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+ROOMS.forEach(r=>{r.h=norm(r.c+' '+r.t+' '+r.a+' '+r.kw)});
+const BYCODE={};ROOMS.forEach(r=>{BYCODE[r.c]=r});
+const st={lang:'en',view:'home',q:'',cat:'all',fl:0,sel:null,vf:1,zoom:1};
+const T=()=>TXT[st.lang];
+const name=(r,l)=>l==='ar'?r.a:r.t;
+
+function results(){
+  const toks=norm(st.q).split(/\s+/).filter(Boolean);
+  return ROOMS.filter(r=>(st.cat==='all'||r.k===st.cat)&&(!st.fl||r.f===st.fl)&&toks.every(k=>r.h.includes(k)));
+}
+function setLang(l){
+  st.lang=l;const d=document.documentElement;d.lang=l;d.dir=l==='ar'?'rtl':'ltr';
+  const lb=$('langBtn');lb.dataset.lang=l==='ar'?'en':'ar';lb.lang=l==='ar'?'en':'ar';lb.setAttribute('aria-label',l==='ar'?'English':'العربية');
+  const t=T();$('h1').textContent=t.h1;$('sub').textContent=t.sub;$('q').placeholder=t.ph;$('qlabel').textContent=t.ph;
+  $('hQuick').textContent=t.quick;$('hFloors').textContent=t.floors;$('foot').textContent=t.foot;
+  $('backBtn').textContent=t.home;$('zIn').setAttribute('aria-label',t.zin);$('zOut').setAttribute('aria-label',t.zout);
+  renderHome();render();
+}
+function renderHome(){
+  const t=T();
+  $('tiles').innerHTML=CATS.slice(0,4).map(c=>{
+    const n=ROOMS.filter(r=>r.k===c).length;
+    return `<button type="button" class="tile" data-cat="${c}"><svg viewBox="0 0 24 24" fill="none" stroke="#0F1A4A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[c]}</svg><b>${esc(t.cat[c])}</b><small>${esc(t.tileSub[c])} · ${esc(t.n(n))}</small></button>`;
+  }).join('');
+  const qb=(i,a,l)=>`<button type="button" class="qbtn" ${a}><span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true">${QICON[i]}</svg></span><span>${esc(l)}</span></button>`;
+  $('quick').innerHTML=`<div class="qgrid">`+t.chips.map((c,i)=>qb(i,`data-q="${esc(c[1])}"`,c[0])).join('')+qb(4,'data-cat="more"',t.cat.more)+`</div>`;
+  $('floorRow').innerHTML=`<div class="fgrid">`+[1,2,3,4,5].map(n=>`<button type="button" class="fbtn" data-fl="${n}" aria-label="${esc(t.floor(n))}"><span class="fn">${n}</span><span class="fw">${esc(t.fw)}</span></button>`).join('')+`</div>`;
+}
+function render(){
+  const t=T(),fin=st.view==='finder';
+  $('home').hidden=fin;$('finder').hidden=!fin;$('hero').hidden=fin;
+  if(!fin)return;
+  const res=results();
+  if(!res.includes(st.sel))st.sel=res[0]||null;
+  if(st.sel)st.vf=st.sel.f;
+  $('catBar').innerHTML=`<label class="fld"><span>${esc(t.sCat)}</span><select data-f="cat">${['all',...CATS].map(c=>`<option value="${c}"${st.cat===c?' selected':''}>${esc(t.cat[c])}</option>`).join('')}</select></label>`;
+  $('flBar').innerHTML=`<label class="fld"><span>${esc(t.sFl)}</span><select data-f="fl">${[0,1,2,3,4,5].map(n=>`<option value="${n}"${st.fl===n?' selected':''}>${esc(n?t.floor(n):t.allFloors)}</option>`).join('')}</select></label>`;
+  $('count').textContent=t.n(res.length);
+  $('list').innerHTML=res.length?res.map(r=>`<li><button type="button" class="item" data-sel="${r.c}" aria-pressed="${st.sel===r}"><span class="code">${r.c}</span><span><div class="t">${esc(name(r,st.lang))}</div><div class="m">${esc(t.floor(r.f))} · ${esc(t.tag[r.k])}</div></span></button></li>`).join(''):`<li class="empty">${esc(t.empty)}</li>`;
+  renderSel();renderMap(res,true);
+}
+function renderSel(){
+  const t=T(),r=st.sel;
+  $('selCard').innerHTML=r?`<span class="code">${r.c}</span><div><div class="t">${esc(name(r,st.lang))}</div><div class="m">${esc(name(r,st.lang==='ar'?'en':'ar'))} · ${esc(t.floor(r.f))}</div></div>`:`<div class="m">${esc(t.pick)}</div>`;
+}
+function renderMap(res,reset){
+  const t=T(),f=FLOORS[st.vf],r=st.sel;
+  $('mapTabs').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="chip" data-vf="${n}" aria-pressed="${st.vf===n}">${n}</button>`).join('');
+  if(reset)st.zoom=r?(innerWidth<700?2.4:1.5):1;
+  const showDots=res.length&&res.length<ROOMS.length;
+  const dots=showDots?res.filter(x=>x.f===st.vf&&x!==r).map(x=>`<button type="button" class="dot" data-sel="${x.c}" style="left:${x.x}%;top:${x.y}%" aria-label="${x.c} ${esc(name(x,st.lang))}"></button>`).join(''):'';
+  const pin=r&&r.f===st.vf?`<span class="pin" style="left:${r.x}%;top:${r.y}%"></span>`:'';
+  const m=$('mapin');
+  m.style.width=(st.zoom*100)+'%';m.style.aspectRatio=f[0]+'/'+f[1];
+  m.innerHTML=`<img src="floor${st.vf}.jpg" alt="${esc(t.floor(st.vf))}" width="${f[0]}" height="${f[1]}">${dots}${pin}`;
+  center();
+}
+function center(){
+  const sc=$('mapbox'),m=$('mapin'),r=st.sel;
+  if(r&&r.f===st.vf){
+    sc.scrollLeft=r.x/100*m.clientWidth-sc.clientWidth/2;
+    sc.scrollTop=r.y/100*m.clientHeight-sc.clientHeight/2;
+  }else{sc.scrollLeft=0;sc.scrollTop=0}
+}
+function setZoom(z){
+  st.zoom=Math.min(4,Math.max(1,z));
+  $('mapin').style.width=(st.zoom*100)+'%';center();
+}
+function go(o){
+  Object.assign(st,{view:'finder',q:'',cat:'all',fl:0,sel:null},o);
+  $('q').value=st.q;render();
+  if(innerWidth<=860)$('finder').scrollIntoView({block:'start'});
+}
+function home(){
+  Object.assign(st,{view:'home',q:'',cat:'all',fl:0,sel:null});
+  $('q').value='';render();scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lang){setLang(b.dataset.lang);return}
+  if(b.id==='homeBtn'||b.id==='backBtn'){home();return}
+  if(b.id==='zIn'){setZoom(st.zoom+.6);return}
+  if(b.id==='zOut'){setZoom(st.zoom-.6);return}
+  if(b.dataset.q!==undefined){go({q:b.dataset.q});return}
+  if(b.dataset.cat!==undefined){
+    if(st.view==='home')go({cat:b.dataset.cat});else{st.cat=b.dataset.cat;render()}
+    return}
+  if(b.dataset.fl!==undefined){
+    const n=+b.dataset.fl;
+    if(st.view==='home')go({fl:n});else{st.fl=n;render()}
+    return}
+  if(b.dataset.vf){st.vf=+b.dataset.vf;renderMap(results(),false);return}
+  if(b.dataset.sel){
+    st.sel=BYCODE[b.dataset.sel];st.vf=st.sel.f;
+    document.querySelectorAll('.item').forEach(i=>i.setAttribute('aria-pressed',String(i.dataset.sel===st.sel.c)));
+    renderSel();renderMap(results(),true);
+    if(innerWidth<=860)$('selCard').scrollIntoView({block:'start',behavior:'smooth'});
+  }
+});
+document.addEventListener('change',e=>{const x=e.target.closest('select[data-f]');if(!x)return;if(x.dataset.f==='cat')st.cat=x.value;else st.fl=+x.value;render()});
+$('q').addEventListener('input',e=>{
+  st.q=e.target.value;st.cat='all';st.fl=0;
+  if(st.view==='home'){if(st.q.trim()){st.view='finder';st.sel=null}else return}
+  render();
+});
+if(location.hash==='#kiosk'){
+  let tm;const arm=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(st.view!=='home')home()},90000)};
+  ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,arm));arm();
+}
+setLang('en');
+</script>
+</body>
+</html>
